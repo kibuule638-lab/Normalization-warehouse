@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+# Optional: uncomment any block below if you want to restrict AI-training crawlers.
+# (Default: no extra blocks.)
+# User-agent: GPTBot
+# Disallow: /
+# User-agent: ClaudeBot
+# Disallow: /
+# User-agent: CCBot
+# Disallow: /
+# User-agent: Google-Extended
+# Disallow: /
+
+Sitemap: https://YOUR-DOMAIN/sitemap.xml

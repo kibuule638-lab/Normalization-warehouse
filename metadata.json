@@ -1,0 +1,8 @@
+{
+  "name": "Normalization Warehouse",
+  "description": "Interactive 3D warehouse and live database table viewer teaching database normalization from Unnormalized through 3NF using a Kampala school-supplies shop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Normalization Warehouse icon">
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <!-- Warehouse shelf frame -->
+  <rect x="76" y="136" width="360" height="240" rx="18" fill="none" stroke="#94a3b8" stroke-width="22"/>
+  <rect x="92" y="252" width="328" height="24" rx="6" fill="#475569"/>
+  <rect x="92" y="340" width="328" height="24" rx="6" fill="#334155"/>
+  <!-- Three attribute crates (blue FK, teal normal, emerald clean) -->
+  <rect x="116" y="176" width="84" height="76" rx="10" fill="#2563eb"/>
+  <rect x="214" y="176" width="84" height="76" rx="10" fill="#0d9488"/>
+  <rect x="312" y="176" width="84" height="76" rx="10" fill="#10b981"/>
+  <!-- Gold primary key plate on lower beam -->
+  <rect x="176" y="290" width="160" height="44" rx="12" fill="#f59e0b"/>
+  <circle cx="216" cy="312" r="11" fill="#0f172a"/>
+  <rect x="232" y="307" width="66" height="10" rx="4" fill="#0f172a"/>
+  <rect x="278" y="317" width="10" height="10" rx="2" fill="#0f172a"/>
+  <!-- Top shelf highlight bar -->
+  <rect x="128" y="102" width="256" height="24" rx="12" fill="#38bdf8"/>
+</svg>

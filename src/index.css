@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes nwFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nwGreenFlash {
+  0% {
+    background-color: rgba(16, 185, 129, 0.35);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.nw-fade-in {
+  animation: nwFadeInUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nw-green-flash {
+  animation: nwGreenFlash 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-fade-in,
+  .nw-green-flash {
+    animation: none;
+  }
+}
+
+/* Custom slim scrollbars for Database View */
+.nw-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.nw-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nw-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.dark .nw-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.55);
+}
