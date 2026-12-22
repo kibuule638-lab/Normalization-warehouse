@@ -185,7 +185,7 @@ export function renderFooter() {
         <div class="footer-links">
           ${linksHtml}
         </div>
-        <p>Built by ${escapeHtml(SITE_CONFIG.AUTHOR_NAME)} (${escapeHtml(SITE_CONFIG.AUTHOR_ROLE)}) · Questions or error reports: <a href="mailto:${escapeHtml(SITE_CONFIG.CONTACT_EMAIL)}">${escapeHtml(SITE_CONFIG.CONTACT_EMAIL)}</a></p>
+        <p>Built by ${escapeHtml(SITE_CONFIG.AUTHOR_NAME)} (${escapeHtml(SITE_CONFIG.AUTHOR_ROLE)}) · Questions or error reports: <a href="/about/">About page</a></p>
       </div>
     </footer>`;
 }
@@ -397,9 +397,8 @@ function main() {
       ? `<aside class="author-box" aria-label="About the author">
           <strong>Written by ${escapeHtml(SITE_CONFIG.AUTHOR_NAME)}</strong> · ${escapeHtml(SITE_CONFIG.AUTHOR_ROLE)}
           <p>
-            Examples use the same school-supplies shop as the 3D trainer. Spot a mistake? Email
-            <a href="mailto:${escapeHtml(SITE_CONFIG.CONTACT_EMAIL)}">${escapeHtml(SITE_CONFIG.CONTACT_EMAIL)}</a>
-            or read <a href="/about/">about this project</a>.
+            Examples use the same school-supplies shop as the 3D trainer. Spot a mistake? Tell us on the
+            <a href="/about/">About page</a>.
           </p>
         </aside>`
       : '';

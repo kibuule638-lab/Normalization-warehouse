@@ -286,6 +286,8 @@ export const RecapScreen: React.FC<RecapScreenProps> = ({
             </button>
             <a
               href="/database-normalization-explained/"
+              target="_blank"
+              rel="noopener"
               className="inline-flex min-h-[42px] items-center rounded-lg px-2.5 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-300"
             >
               Read full guide

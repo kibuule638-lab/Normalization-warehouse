@@ -196,6 +196,8 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({ open, onClose, o
         <div className="border-t border-slate-200 px-4 py-3 text-xs dark:border-slate-800">
           <a
             href="/glossary/"
+            target="_blank"
+            rel="noopener"
             className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-sky-700 hover:underline dark:text-sky-300"
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -525,18 +527,18 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose, onReplayTou
           <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
             <h3 className="font-bold text-slate-900 dark:text-white">Written Guides &amp; Reference</h3>
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-              <a href="/" className="hover:underline">Home</a>
-              <a href="/database-normalization-explained/" className="hover:underline">Full Guide</a>
-              <a href="/first-normal-form-1nf/" className="hover:underline">1NF</a>
-              <a href="/second-normal-form-2nf/" className="hover:underline">2NF</a>
-              <a href="/third-normal-form-3nf/" className="hover:underline">3NF</a>
-              <a href="/database-anomalies-insert-update-delete/" className="hover:underline">Anomalies</a>
-              <a href="/normalization-vs-denormalization/" className="hover:underline">Denormalization</a>
-              <a href="/bcnf-vs-3nf/" className="hover:underline">BCNF vs 3NF</a>
-              <a href="/database-normalization-quiz/" className="hover:underline">Quiz</a>
-              <a href="/glossary/" className="hover:underline">Glossary</a>
-              <a href="/about/" className="hover:underline">About</a>
-              <a href="/privacy/" className="hover:underline">Privacy</a>
+              <a href="/" target="_blank" rel="noopener" className="hover:underline">Home</a>
+              <a href="/database-normalization-explained/" target="_blank" rel="noopener" className="hover:underline">Full Guide</a>
+              <a href="/first-normal-form-1nf/" target="_blank" rel="noopener" className="hover:underline">1NF</a>
+              <a href="/second-normal-form-2nf/" target="_blank" rel="noopener" className="hover:underline">2NF</a>
+              <a href="/third-normal-form-3nf/" target="_blank" rel="noopener" className="hover:underline">3NF</a>
+              <a href="/database-anomalies-insert-update-delete/" target="_blank" rel="noopener" className="hover:underline">Anomalies</a>
+              <a href="/normalization-vs-denormalization/" target="_blank" rel="noopener" className="hover:underline">Denormalization</a>
+              <a href="/bcnf-vs-3nf/" target="_blank" rel="noopener" className="hover:underline">BCNF vs 3NF</a>
+              <a href="/database-normalization-quiz/" target="_blank" rel="noopener" className="hover:underline">Quiz</a>
+              <a href="/glossary/" target="_blank" rel="noopener" className="hover:underline">Glossary</a>
+              <a href="/about/" target="_blank" rel="noopener" className="hover:underline">About</a>
+              <a href="/privacy/" target="_blank" rel="noopener" className="hover:underline">Privacy</a>
             </div>
           </div>
         </div>

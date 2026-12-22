@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronUp, GripHorizontal, GripVertical } from 'lucide-react';
 import { GLOSSARY_ITEMS, GlossaryItem, MasteryQuestion } from './data/warehouseData';
 import { useWarehouseStore } from './state/useWarehouseStore';
-import { WarehouseCanvas } from './warehouse/WarehouseCanvas';
 import { DatabaseView } from './components/DatabaseView';
 import { TopBar } from './components/TopBar';
 import { CoachCard } from './components/CoachCard';
@@ -12,10 +11,15 @@ import {
   InspectorTooltip,
   MasteryQuizModal,
 } from './components/DrawersAndModals';
-import { WelcomeTour } from './components/WelcomeTour';
+import { WelcomeTour, WelcomeTourBanner } from './components/WelcomeTour';
+import { WarehouseSkeleton } from './components/WarehouseSkeleton';
 import { WhyIdModal } from './components/WhyIdModal';
 import { RecapScreen } from './components/RecapScreen';
 import { TermProvider } from './components/Term';
+
+const LazyWarehouseCanvas = React.lazy(() =>
+  import('./warehouse/WarehouseCanvas').then((mod) => ({ default: mod.WarehouseCanvas })),
+);
 
 const TOUR_STORAGE_KEY = 'nw_tour_seen_v1';
 const WHY_ID_STORAGE_KEY = 'nw_why_id_seen_v1';
@@ -58,12 +62,22 @@ export default function App() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(() => !readTourSeen());
+  const [tourBannerVisible, setTourBannerVisible] = useState(() => !readTourSeen());
+  const [tourOpen, setTourOpen] = useState(false);
+  const [canLoad3D, setCanLoad3D] = useState(false);
   const [whyIdOpen, setWhyIdOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
   const whyIdShownRef = useRef(readWhyIdSeen());
   const prevStage3PassedRef = useRef(false);
   const skipNextSelectInspectRef = useRef(false);
+
+  // Defer dynamic import of three.js + 3D warehouse chunk until after first paint
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setCanLoad3D(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   // Open "Why an ID?" explainer automatically the first time learner enters Stage 3
   useEffect(() => {
@@ -198,7 +212,6 @@ export default function App() {
         onSelectMode={store.setMode}
         onReset={() => {
           store.resetWarehouse();
-          setTourOpen(true);
         }}
         onToggleTheme={() => store.setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenGlossary={() => setGlossaryOpen(true)}
@@ -212,30 +225,36 @@ export default function App() {
         {/* 3D Warehouse Pane */}
         <section
           style={!isMobile ? { width: `${splitPercent}%` } : undefined}
-          className="relative h-full w-full overflow-hidden"
+          className="relative h-full min-h-[280px] w-full overflow-hidden"
           aria-label="3D Warehouse Viewport"
         >
-          <WarehouseCanvas
-            stage={store.stage}
-            shelves={store.shelves}
-            crates={store.crates}
-            snapshot={store.snapshot}
-            theme={store.theme}
-            dependencyLens={store.dependencyLens}
-            hoveredEntity={store.hoveredEntity}
-            selectedEntity={store.selectedEntity}
-            focusShelfCmd={store.focusShelfCmd}
-            unpackPulseNonce={store.unpackPulseNonce}
-            activeAnomaly={store.activeAnomaly}
-            onHoverEntity={store.setHoveredEntity}
-            onSelectEntity={(target) => {
-              store.setSelectedEntity(target);
-              if (target && store.stage === 0) {
-                store.inspectStage0Target(target.attrName, target.rowKey);
-              }
-            }}
-            onMoveCrate={store.moveCrate}
-          />
+          {canLoad3D ? (
+            <Suspense fallback={<WarehouseSkeleton />}>
+              <LazyWarehouseCanvas
+                stage={store.stage}
+                shelves={store.shelves}
+                crates={store.crates}
+                snapshot={store.snapshot}
+                theme={store.theme}
+                dependencyLens={store.dependencyLens}
+                hoveredEntity={store.hoveredEntity}
+                selectedEntity={store.selectedEntity}
+                focusShelfCmd={store.focusShelfCmd}
+                unpackPulseNonce={store.unpackPulseNonce}
+                activeAnomaly={store.activeAnomaly}
+                onHoverEntity={store.setHoveredEntity}
+                onSelectEntity={(target) => {
+                  store.setSelectedEntity(target);
+                  if (target && store.stage === 0) {
+                    store.inspectStage0Target(target.attrName, target.rowKey);
+                  }
+                }}
+                onMoveCrate={store.moveCrate}
+              />
+            </Suspense>
+          ) : (
+            <WarehouseSkeleton />
+          )}
 
           <CoachCard
             stage={store.stage}
@@ -400,13 +419,30 @@ export default function App() {
       <HelpModal
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
-        onReplayTour={() => setTourOpen(true)}
+        onReplayTour={() => {
+          setTourBannerVisible(false);
+          setTourOpen(true);
+        }}
+      />
+
+      <WelcomeTourBanner
+        visible={tourBannerVisible && !tourOpen}
+        onStart={() => {
+          writeTourSeen();
+          setTourBannerVisible(false);
+          setTourOpen(true);
+        }}
+        onDismiss={() => {
+          writeTourSeen();
+          setTourBannerVisible(false);
+        }}
       />
 
       <WelcomeTour
         open={tourOpen}
         onClose={() => {
           writeTourSeen();
+          setTourBannerVisible(false);
           setTourOpen(false);
         }}
       />

@@ -185,6 +185,8 @@ export const CoachCard: React.FC<CoachCardProps> = ({
                 </button>
                 <a
                   href={stageGuideHref[stage]}
+                  target="_blank"
+                  rel="noopener"
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700"
                 >
                   <BookOpen className="h-3.5 w-3.5" />

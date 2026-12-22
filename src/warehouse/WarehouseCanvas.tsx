@@ -64,6 +64,24 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+function detectLowEndDevice(): boolean {
+  try {
+    const cores = navigator.hardwareConcurrency ?? 8;
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+    return cores <= 4 || mem <= 4;
+  } catch {
+    return false;
+  }
+}
+
+function detectReducedMotion(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  } catch {
+    return false;
+  }
+}
+
 export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
   stage,
   shelves,
@@ -128,6 +146,8 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareWebGL();
+    const isLowEnd = detectLowEndDevice();
+    const prefersReducedMotion = detectReducedMotion();
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -142,7 +162,8 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const maxDpr = isSoftwareGl ? 1 : isLowEnd ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
@@ -197,7 +218,7 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     scene.add(rimLight);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = !isSoftwareGl;
+    controls.enableDamping = !isSoftwareGl && !prefersReducedMotion;
     controls.dampingFactor = 0.08;
     controls.minDistance = 4.2;
     controls.maxDistance = 24;
@@ -457,7 +478,14 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
           camTargetPos.set(target.position[0], 4.3, target.position[2] + 5.6);
         }
       }
-      camTransitionActive = true;
+      if (prefersReducedMotion) {
+        camera.position.copy(camTargetPos);
+        controls.target.copy(camTargetLook);
+        controls.update();
+        camTransitionActive = false;
+      } else {
+        camTransitionActive = true;
+      }
     }
 
     rebuildEnv(initDark);
@@ -474,12 +502,16 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       updateLensArrows,
       triggerCameraFocus,
       triggerPulseAnimation: () => {
-        pulseEndTime = performance.now() + 650;
+        if (!prefersReducedMotion) {
+          pulseEndTime = performance.now() + 650;
+        }
       },
       triggerAnomalyEffect: (anomaly) => {
-        activeAnomalyMode = anomaly.effectMode;
-        activeAnomalyShelves = anomaly.highlightShelfIds;
-        anomalyTimerEnd = performance.now() + 2600;
+        if (!prefersReducedMotion) {
+          activeAnomalyMode = anomaly.effectMode;
+          activeAnomalyShelves = anomaly.highlightShelfIds;
+          anomalyTimerEnd = performance.now() + 2600;
+        }
       },
       updateEnvironmentTheme: (darkMode) => {
         rebuildEnv(darkMode);
@@ -676,17 +708,24 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
           candidateIsUnpackBay,
         );
         if (!moved) {
-          // Gentle bounce back to home position
-          bounceBackCrate = {
-            handle: finishedCrate,
-            until: performance.now() + 550,
-          };
+          if (prefersReducedMotion) {
+            finishedCrate.group.position.copy(finishedCrate.homeWorldPos);
+          } else {
+            bounceBackCrate = {
+              handle: finishedCrate,
+              until: performance.now() + 550,
+            };
+          }
         }
       } else {
-        bounceBackCrate = {
-          handle: finishedCrate,
-          until: performance.now() + 450,
-        };
+        if (prefersReducedMotion) {
+          finishedCrate.group.position.copy(finishedCrate.homeWorldPos);
+        } else {
+          bounceBackCrate = {
+            handle: finishedCrate,
+            until: performance.now() + 450,
+          };
+        }
       }
       candidateDropShelfId = null;
       candidateIsUnpackBay = false;
@@ -798,9 +837,9 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
         }
       }
 
-      // Animate Foreign Key rope beads smoothly along their curves
+      // Animate Foreign Key rope beads smoothly along their curves (static midpoint when reduced motion is enabled)
       for (const rope of ropeHandles) {
-        const t = (elapsed * 0.28 + rope.phaseOffset) % 1;
+        const t = prefersReducedMotion ? 0.5 : (elapsed * 0.28 + rope.phaseOffset) % 1;
         rope.curve.getPointAt(t, _vec3A);
         rope.beadMesh.position.copy(_vec3A);
       }

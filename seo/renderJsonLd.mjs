@@ -56,7 +56,6 @@ function authorPerson() {
     name: SITE_CONFIG.AUTHOR_NAME,
     jobTitle: SITE_CONFIG.AUTHOR_ROLE,
     url: absoluteUrl('/about/'),
-    email: `mailto:${SITE_CONFIG.CONTACT_EMAIL}`,
   };
 }
 

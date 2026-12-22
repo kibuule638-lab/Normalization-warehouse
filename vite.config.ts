@@ -41,11 +41,28 @@ export default defineConfig(() => {
     },
     appType: 'mpa' as const,
     build: {
+      sourcemap: false,
       rolldownOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           app: path.resolve(__dirname, 'app/index.html'),
           notFound: path.resolve(__dirname, '404.html'),
+        },
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'three-vendor',
+                test: /node_modules[\\/]three[\\/]/,
+                priority: 20,
+              },
+            ],
+          },
         },
       },
     },

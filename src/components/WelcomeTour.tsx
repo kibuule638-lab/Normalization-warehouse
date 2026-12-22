@@ -5,10 +5,64 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Compass,
   KeyRound,
   Layers,
   X,
 } from 'lucide-react';
+
+interface WelcomeTourBannerProps {
+  visible: boolean;
+  onStart: () => void;
+  onDismiss: () => void;
+}
+
+export const WelcomeTourBanner: React.FC<WelcomeTourBannerProps> = ({
+  visible,
+  onStart,
+  onDismiss,
+}) => {
+  if (!visible) return null;
+
+  return (
+    <div
+      role="region"
+      aria-label="Quick tour invitation"
+      className="pointer-events-auto fixed bottom-3 left-3 right-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-white/95 px-3.5 py-2.5 shadow-lg dark:border-slate-700 dark:bg-slate-900/95 md:right-auto md:mx-0"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+          <Compass className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-900 dark:text-white">
+            Take the 60-second tour
+          </div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Learn tables, rows, columns, and keys first.
+          </div>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          Dismiss
+        </button>
+        <button
+          type="button"
+          onClick={onStart}
+          className="inline-flex min-h-[38px] items-center rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500"
+        >
+          Start
+        </button>
+      </div>
+    </div>
+  );
+};
 
 interface WelcomeTourProps {
   open: boolean;
