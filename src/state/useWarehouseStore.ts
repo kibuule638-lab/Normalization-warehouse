@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AnomalyResult,
   AnomalyType,
@@ -207,89 +207,97 @@ export function useWarehouseStore() {
 
         // Perform guided transformation
         if (stage === 1 && crate.name === 'Items') {
-          setCrates((prev) => {
-            const withoutItems = prev.filter((c) => c.id !== crate.id);
-            return [
-              ...withoutItems,
-              { id: 'ProductID', name: 'ProductID', shelfId: 'OrderLines' },
-              { id: 'ProductName', name: 'ProductName', shelfId: 'OrderLines' },
-              { id: 'UnitPrice', name: 'UnitPrice', shelfId: 'OrderLines' },
-              { id: 'Qty', name: 'Qty', shelfId: 'OrderLines' },
-            ];
+          startTransition(() => {
+            setCrates((prev) => {
+              const withoutItems = prev.filter((c) => c.id !== crate.id);
+              return [
+                ...withoutItems,
+                { id: 'ProductID', name: 'ProductID', shelfId: 'OrderLines' },
+                { id: 'ProductName', name: 'ProductName', shelfId: 'OrderLines' },
+                { id: 'UnitPrice', name: 'UnitPrice', shelfId: 'OrderLines' },
+                { id: 'Qty', name: 'Qty', shelfId: 'OrderLines' },
+              ];
+            });
+            setShelves((prev) =>
+              prev.map((s) =>
+                s.id === 'OrderLines'
+                  ? {
+                      ...s,
+                      name: 'OrderLines',
+                      pkCrateIds: ['OrderID', 'ProductID'],
+                      acceptsUnpackItems: false,
+                    }
+                  : s,
+              ),
+            );
+            setItemsUnpacked(true);
           });
-          setShelves((prev) =>
-            prev.map((s) =>
-              s.id === 'OrderLines'
-                ? {
-                    ...s,
-                    name: 'OrderLines',
-                    pkCrateIds: ['OrderID', 'ProductID'],
-                    acceptsUnpackItems: false,
-                  }
-                : s,
-            ),
-          );
-          setItemsUnpacked(true);
           setUnpackPulseNonce((n) => n + 1);
           showFeedback('success', validation.message);
           return true;
         }
 
         if (stage === 1 && crate.name === 'CustomerPhones') {
-          setCrates((prev) => {
-            const withoutPhones = prev.filter((c) => c.id !== crate.id);
-            return [
-              ...withoutPhones,
-              { id: 'CP_CustomerName', name: 'CustomerName', shelfId: 'CustomerPhone' },
-              { id: 'Phone', name: 'Phone', shelfId: 'CustomerPhone' },
-            ];
+          startTransition(() => {
+            setCrates((prev) => {
+              const withoutPhones = prev.filter((c) => c.id !== crate.id);
+              return [
+                ...withoutPhones,
+                { id: 'CP_CustomerName', name: 'CustomerName', shelfId: 'CustomerPhone' },
+                { id: 'Phone', name: 'Phone', shelfId: 'CustomerPhone' },
+              ];
+            });
+            setPhonesUnpacked(true);
           });
-          setPhonesUnpacked(true);
           setUnpackPulseNonce((n) => n + 1);
           showFeedback('success', validation.message);
           return true;
         }
 
         if (stage === 3 && (crate.name === 'CustomerName' || crate.name === 'CustomerCity')) {
-          setCrates((prev) => {
-            const updated = prev.map((c) => (c.id === crate.id ? { ...c, shelfId: 'Customers' } : c));
-            const hasCustIdOnCustomers = updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerID');
-            const hasCustIdOnOrders = updated.some((c) => c.shelfId === 'Orders' && c.name === 'CustomerID');
-            const movedBoth =
-              updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerName') &&
-              updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerCity');
+          startTransition(() => {
+            setCrates((prev) => {
+              const updated = prev.map((c) => (c.id === crate.id ? { ...c, shelfId: 'Customers' } : c));
+              const hasCustIdOnCustomers = updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerID');
+              const hasCustIdOnOrders = updated.some((c) => c.shelfId === 'Orders' && c.name === 'CustomerID');
+              const movedBoth =
+                updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerName') &&
+                updated.some((c) => c.shelfId === 'Customers' && c.name === 'CustomerCity');
 
-            let result = [...updated];
-            if (!hasCustIdOnCustomers) {
-              result.push({ id: 'CustomerID', name: 'CustomerID', shelfId: 'Customers' });
-            }
-            if (!hasCustIdOnOrders) {
-              result.push({ id: 'O_CustomerID', name: 'CustomerID', shelfId: 'Orders' });
-            }
-            if (movedBoth) {
-              // Upgrade CustomerPhone.CustomerName -> CustomerID FK for clean 3NF!
-              result = result.map((c) =>
-                c.shelfId === 'CustomerPhone' && c.name === 'CustomerName'
-                  ? { ...c, id: 'CP_CustomerID', name: 'CustomerID' }
-                  : c,
-              );
-            }
-            return result;
+              let result = [...updated];
+              if (!hasCustIdOnCustomers) {
+                result.push({ id: 'CustomerID', name: 'CustomerID', shelfId: 'Customers' });
+              }
+              if (!hasCustIdOnOrders) {
+                result.push({ id: 'O_CustomerID', name: 'CustomerID', shelfId: 'Orders' });
+              }
+              if (movedBoth) {
+                // Upgrade CustomerPhone.CustomerName -> CustomerID FK for clean 3NF!
+                result = result.map((c) =>
+                  c.shelfId === 'CustomerPhone' && c.name === 'CustomerName'
+                    ? { ...c, id: 'CP_CustomerID', name: 'CustomerID' }
+                    : c,
+                );
+              }
+              return result;
+            });
+            setShelves((prev) =>
+              prev.map((s) =>
+                s.id === 'CustomerPhone'
+                  ? { ...s, pkCrateIds: ['CustomerID', 'Phone'] }
+                  : s,
+              ),
+            );
           });
-          setShelves((prev) =>
-            prev.map((s) =>
-              s.id === 'CustomerPhone'
-                ? { ...s, pkCrateIds: ['CustomerID', 'Phone'] }
-                : s,
-            ),
-          );
           setUnpackPulseNonce((n) => n + 1);
           showFeedback('success', validation.message);
           return true;
         }
 
         // Standard guided move (Stage 2)
-        setCrates((prev) => prev.map((c) => (c.id === crate.id ? { ...c, shelfId: targetShelfId } : c)));
+        startTransition(() => {
+          setCrates((prev) => prev.map((c) => (c.id === crate.id ? { ...c, shelfId: targetShelfId } : c)));
+        });
         setUnpackPulseNonce((n) => n + 1);
         showFeedback('success', validation.message);
         return true;
@@ -297,32 +305,38 @@ export function useWarehouseStore() {
 
       // Free mode: allow moving any crate anywhere; unpack crammed crates if moved to a different shelf
       if (crate.name === 'Items' && crate.crammed) {
-        setCrates((prev) => [
-          ...prev.filter((c) => c.id !== crate.id),
-          { id: 'ProductID', name: 'ProductID', shelfId: targetShelfId },
-          { id: 'ProductName', name: 'ProductName', shelfId: targetShelfId },
-          { id: 'UnitPrice', name: 'UnitPrice', shelfId: targetShelfId },
-          { id: 'Qty', name: 'Qty', shelfId: targetShelfId },
-        ]);
-        setItemsUnpacked(true);
+        startTransition(() => {
+          setCrates((prev) => [
+            ...prev.filter((c) => c.id !== crate.id),
+            { id: 'ProductID', name: 'ProductID', shelfId: targetShelfId },
+            { id: 'ProductName', name: 'ProductName', shelfId: targetShelfId },
+            { id: 'UnitPrice', name: 'UnitPrice', shelfId: targetShelfId },
+            { id: 'Qty', name: 'Qty', shelfId: targetShelfId },
+          ]);
+          setItemsUnpacked(true);
+        });
         setUnpackPulseNonce((n) => n + 1);
         showFeedback('success', `Unpacked Items onto ${targetShelfId}.`);
         return true;
       }
 
       if (crate.name === 'CustomerPhones' && crate.crammed) {
-        setCrates((prev) => [
-          ...prev.filter((c) => c.id !== crate.id),
-          { id: 'CP_CustomerName', name: 'CustomerName', shelfId: targetShelfId },
-          { id: 'Phone', name: 'Phone', shelfId: targetShelfId },
-        ]);
-        setPhonesUnpacked(true);
+        startTransition(() => {
+          setCrates((prev) => [
+            ...prev.filter((c) => c.id !== crate.id),
+            { id: 'CP_CustomerName', name: 'CustomerName', shelfId: targetShelfId },
+            { id: 'Phone', name: 'Phone', shelfId: targetShelfId },
+          ]);
+          setPhonesUnpacked(true);
+        });
         setUnpackPulseNonce((n) => n + 1);
         showFeedback('success', `Unpacked CustomerPhones onto ${targetShelfId}.`);
         return true;
       }
 
-      setCrates((prev) => prev.map((c) => (c.id === crate.id ? { ...c, shelfId: targetShelfId } : c)));
+      startTransition(() => {
+        setCrates((prev) => prev.map((c) => (c.id === crate.id ? { ...c, shelfId: targetShelfId } : c)));
+      });
       setUnpackPulseNonce((n) => n + 1);
       const targetShelf = shelves.find((s) => s.id === targetShelfId);
       showFeedback('info', `Moved ${crate.name} to ${targetShelf?.name ?? targetShelfId}.`);

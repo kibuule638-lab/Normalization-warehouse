@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, startTransition, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { ChevronUp, GripHorizontal, GripVertical } from 'lucide-react';
 import { GLOSSARY_ITEMS, GlossaryItem, MasteryQuestion } from './data/warehouseData';
 import { useWarehouseStore } from './state/useWarehouseStore';
@@ -58,6 +58,17 @@ function writeWhyIdSeen(): void {
 
 export default function App() {
   const store = useWarehouseStore();
+  const deferredSnapshot = useDeferredValue(store.snapshot);
+  const deferredHoveredEntity = useDeferredValue(store.hoveredEntity);
+
+  const handleHoverEntity = useCallback(
+    (target: Parameters<typeof store.setHoveredEntity>[0]) => {
+      startTransition(() => {
+        store.setHoveredEntity(target);
+      });
+    },
+    [store.setHoveredEntity],
+  );
 
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
@@ -242,7 +253,7 @@ export default function App() {
                 focusShelfCmd={store.focusShelfCmd}
                 unpackPulseNonce={store.unpackPulseNonce}
                 activeAnomaly={store.activeAnomaly}
-                onHoverEntity={store.setHoveredEntity}
+                onHoverEntity={handleHoverEntity}
                 onSelectEntity={(target) => {
                   store.setSelectedEntity(target);
                   if (target && store.stage === 0) {
@@ -305,12 +316,12 @@ export default function App() {
             <DatabaseView
               stage={store.stage}
               mode={store.mode}
-              snapshot={store.snapshot}
+              snapshot={deferredSnapshot}
               activeTab={store.activeTab}
               setActiveTab={store.setActiveTab}
-              hoveredEntity={store.hoveredEntity}
+              hoveredEntity={deferredHoveredEntity}
               selectedEntity={store.selectedEntity}
-              onHoverEntity={store.setHoveredEntity}
+              onHoverEntity={handleHoverEntity}
               onSelectEntity={(target) => {
                 store.setSelectedEntity(target);
                 if (skipNextSelectInspectRef.current) {
@@ -363,12 +374,12 @@ export default function App() {
               <DatabaseView
                 stage={store.stage}
                 mode={store.mode}
-                snapshot={store.snapshot}
+                snapshot={deferredSnapshot}
                 activeTab={store.activeTab}
                 setActiveTab={store.setActiveTab}
-                hoveredEntity={store.hoveredEntity}
+                hoveredEntity={deferredHoveredEntity}
                 selectedEntity={store.selectedEntity}
-                onHoverEntity={store.setHoveredEntity}
+                onHoverEntity={handleHoverEntity}
                 onSelectEntity={(target) => {
                   store.setSelectedEntity(target);
                   if (skipNextSelectInspectRef.current) {
@@ -394,6 +405,21 @@ export default function App() {
             </div>
           </aside>
         )}
+
+        <WelcomeTourBanner
+          visible={tourBannerVisible && !tourOpen}
+          isMobile={isMobile}
+          mobileSheetHeightPct={sheetHeightPct}
+          onStart={() => {
+            writeTourSeen();
+            setTourBannerVisible(false);
+            setTourOpen(true);
+          }}
+          onDismiss={() => {
+            writeTourSeen();
+            setTourBannerVisible(false);
+          }}
+        />
       </main>
 
       <GlossaryDrawer
@@ -422,19 +448,6 @@ export default function App() {
         onReplayTour={() => {
           setTourBannerVisible(false);
           setTourOpen(true);
-        }}
-      />
-
-      <WelcomeTourBanner
-        visible={tourBannerVisible && !tourOpen}
-        onStart={() => {
-          writeTourSeen();
-          setTourBannerVisible(false);
-          setTourOpen(true);
-        }}
-        onDismiss={() => {
-          writeTourSeen();
-          setTourBannerVisible(false);
         }}
       />
 

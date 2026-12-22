@@ -13,22 +13,39 @@ import {
 
 interface WelcomeTourBannerProps {
   visible: boolean;
+  isMobile?: boolean;
+  mobileSheetHeightPct?: number;
   onStart: () => void;
   onDismiss: () => void;
 }
 
 export const WelcomeTourBanner: React.FC<WelcomeTourBannerProps> = ({
   visible,
+  isMobile = false,
+  mobileSheetHeightPct = 44,
   onStart,
   onDismiss,
 }) => {
   if (!visible) return null;
 
+  const pinTopOnMobile = isMobile && mobileSheetHeightPct > 60;
+  const mobileStyle =
+    isMobile && !pinTopOnMobile
+      ? { bottom: `calc(${mobileSheetHeightPct}% + 10px)` }
+      : undefined;
+
   return (
     <div
       role="region"
       aria-label="Quick tour invitation"
-      className="pointer-events-auto fixed bottom-3 left-3 right-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-white/95 px-3.5 py-2.5 shadow-lg dark:border-slate-700 dark:bg-slate-900/95 md:right-auto md:mx-0"
+      style={mobileStyle}
+      className={`pointer-events-auto z-40 flex max-w-md flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-white/95 px-3.5 py-2.5 shadow-lg dark:border-slate-700 dark:bg-slate-900/95 ${
+        isMobile
+          ? pinTopOnMobile
+            ? 'absolute top-2.5 left-3 right-3 mx-auto'
+            : 'absolute left-3 right-3 mx-auto'
+          : 'fixed bottom-3 left-3'
+      }`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">

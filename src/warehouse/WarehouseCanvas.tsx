@@ -250,6 +250,10 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
 
     controls.addEventListener('start', () => {
       camTransitionActive = false;
+      markActive();
+    });
+    controls.addEventListener('change', () => {
+      markActive();
     });
 
     // Interaction & Dragging state
@@ -266,6 +270,29 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     let activeAnomalyMode: AnomalyResult['effectMode'] | null = null;
     let activeAnomalyShelves: string[] = [];
     let lastHoverCheck = 0;
+
+    // Phase 4B-lite loop pacing state (not on-demand: keeps loop alive, caps idle at <=30 fps)
+    let frameId = 0;
+    let disposed = false;
+    let paused = typeof document !== 'undefined' ? document.hidden : false;
+    let lastActivityTime = performance.now();
+    let lastRenderTime = 0;
+    let lastTickTime = -1;
+    let needsImmediateRender = true;
+    let moveRafId = 0;
+    let pendingPointerMove: { clientX: number; clientY: number; isPrimary: boolean } | null = null;
+    const clock = new THREE.Clock();
+
+    function cancelPendingTick() {
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      frameId = 0;
+    }
+
+    function markActive() {
+      lastActivityTime = performance.now();
+      needsImmediateRender = true;
+    }
 
     function rebuildEnv(darkMode: boolean) {
       disposeObjectSubtree(envGroup);
@@ -498,12 +525,22 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     }
 
     sceneCtrlRef.current = {
-      rebuildDynamicWorld,
-      updateLensArrows,
-      triggerCameraFocus,
+      rebuildDynamicWorld: () => {
+        rebuildDynamicWorld();
+        markActive();
+      },
+      updateLensArrows: (activeCrateId) => {
+        updateLensArrows(activeCrateId);
+        markActive();
+      },
+      triggerCameraFocus: (shelfId) => {
+        triggerCameraFocus(shelfId);
+        markActive();
+      },
       triggerPulseAnimation: () => {
         if (!prefersReducedMotion) {
           pulseEndTime = performance.now() + 650;
+          markActive();
         }
       },
       triggerAnomalyEffect: (anomaly) => {
@@ -511,11 +548,13 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
           activeAnomalyMode = anomaly.effectMode;
           activeAnomalyShelves = anomaly.highlightShelfIds;
           anomalyTimerEnd = performance.now() + 2600;
+          markActive();
         }
       },
       updateEnvironmentTheme: (darkMode) => {
         rebuildEnv(darkMode);
         rebuildDynamicWorld();
+        markActive();
       },
     };
 
@@ -564,6 +603,7 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     }
 
     const onPointerDown = (e: PointerEvent) => {
+      markActive();
       if (!e.isPrimary) return;
       updatePointerNdc(e.clientX, e.clientY);
       raycaster.setFromCamera(_pointerNdc, camera);
@@ -607,15 +647,20 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       }
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (draggedCrate && e.isPrimary) {
-        const dx = e.clientX - pointerDownClient.x;
-        const dy = e.clientY - pointerDownClient.y;
+    const flushPointerMove = () => {
+      moveRafId = 0;
+      const ev = pendingPointerMove;
+      pendingPointerMove = null;
+      if (!ev || disposed || paused) return;
+
+      if (draggedCrate && ev.isPrimary) {
+        const dx = ev.clientX - pointerDownClient.x;
+        const dy = ev.clientY - pointerDownClient.y;
         if (Math.hypot(dx, dy) > 6) {
           hasMovedBeyondClick = true;
         }
 
-        updatePointerNdc(e.clientX, e.clientY);
+        updatePointerNdc(ev.clientX, ev.clientY);
         raycaster.setFromCamera(_pointerNdc, camera);
         if (raycaster.ray.intersectPlane(_dragPlane, _planeHit)) {
           draggedCrate.group.position.x = THREE.MathUtils.clamp(_planeHit.x + dragOffset.x, -8, 8);
@@ -635,7 +680,7 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       if (now - lastHoverCheck < 50) return;
       lastHoverCheck = now;
 
-      updatePointerNdc(e.clientX, e.clientY);
+      updatePointerNdc(ev.clientX, ev.clientY);
       raycaster.setFromCamera(_pointerNdc, camera);
 
       const crateHits = raycaster.intersectObjects(
@@ -675,7 +720,29 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       }
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      markActive();
+      pendingPointerMove = { clientX: e.clientX, clientY: e.clientY, isPrimary: e.isPrimary };
+      if (moveRafId === 0) {
+        moveRafId = requestAnimationFrame(flushPointerMove);
+      }
+    };
+
+    const onWheelOrTouch = () => {
+      markActive();
+    };
+
     const finishDrag = (e: PointerEvent) => {
+      markActive();
+      if (moveRafId !== 0) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = 0;
+      }
+      if (pendingPointerMove && draggedCrate && pendingPointerMove.isPrimary) {
+        flushPointerMove();
+      } else {
+        pendingPointerMove = null;
+      }
       if (!draggedCrate || !e.isPrimary) return;
       const finishedCrate = draggedCrate;
       draggedCrate = null;
@@ -735,6 +802,8 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerup', finishDrag);
     renderer.domElement.addEventListener('pointercancel', finishDrag);
+    renderer.domElement.addEventListener('wheel', onWheelOrTouch, { passive: true });
+    renderer.domElement.addEventListener('touchstart', onWheelOrTouch, { passive: true });
 
     // WebGL Context Loss safety
     const onContextLost = (ev: Event) => {
@@ -756,21 +825,29 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
       }
+      markActive();
     });
     resizeObserver.observe(container);
 
-    // 60fps animation loop with Software-WebGL pacing guard
-    let frameId = 0;
-    let disposed = false;
-    const clock = new THREE.Clock();
+    // 60fps animation loop with 2s idle 30fps cap, visibility pause, and Software-WebGL pacing guard
+    function scheduleNextTick() {
+      if (disposed || paused || frameId !== 0) return;
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
 
     function afterDraw(cb: () => void) {
+      if (disposed || paused || frameId !== 0) return;
       const gl = renderer.getContext() as WebGL2RenderingContext;
       if (gl && typeof gl.fenceSync === 'function') {
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         const poll = () => {
-          if (disposed) {
+          frameId = 0;
+          if (disposed || paused) {
             if (sync) gl.deleteSync(sync);
             return;
           }
@@ -788,11 +865,40 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       }
     }
 
-    function tick() {
-      if (disposed) return;
+    function tick(frameTime?: number) {
+      frameId = 0;
+      if (disposed || paused) return;
+
+      if (import.meta.env.DEV) {
+        const ts = typeof frameTime === 'number' ? frameTime : performance.now();
+        if (lastTickTime >= 0 && ts - lastTickTime < 4) {
+          console.warn('[WarehouseCanvas] tick() ran more than once in the same animation frame.');
+        }
+        lastTickTime = ts;
+      }
+
+      const nowMs = performance.now();
+
+      const isAnimating =
+        camTransitionActive ||
+        bounceBackCrate !== null ||
+        pulseEndTime > 0 ||
+        activeAnomalyMode !== null ||
+        draggedCrate !== null;
+
+      // Idle cap: after 2 seconds of inactivity with no active animation, cap to <=30 fps
+      if (
+        !isAnimating &&
+        !needsImmediateRender &&
+        nowMs - lastActivityTime >= 2000 &&
+        nowMs - lastRenderTime < 33.3
+      ) {
+        scheduleNextTick();
+        return;
+      }
+
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
-      const nowMs = performance.now();
 
       // Smooth damped camera preset / focus transitions
       if (camTransitionActive) {
@@ -823,7 +929,7 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       }
 
       // Green/unpack pop pulse
-      if (nowMs < pulseEndTime) {
+      if (pulseEndTime > 0 && nowMs < pulseEndTime) {
         const p = (pulseEndTime - nowMs) / 650;
         const s = 1 + Math.sin(p * Math.PI) * 0.14;
         for (const ch of crateHandles) {
@@ -831,7 +937,8 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
             ch.group.scale.setScalar(s);
           }
         }
-      } else {
+      } else if (pulseEndTime > 0) {
+        pulseEndTime = 0;
         for (const ch of crateHandles) {
           if (ch.group.scale.x !== 1) ch.group.scale.setScalar(1);
         }
@@ -867,29 +974,62 @@ export const WarehouseCanvas: React.FC<WarehouseCanvasProps> = ({
       }
 
       renderer.render(scene, camera);
+      lastRenderTime = nowMs;
+      needsImmediateRender = false;
 
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
+      scheduleNextTick();
     }
 
-    if (isSoftwareGl) {
-      afterDraw(tick);
-    } else {
-      frameId = requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        paused = true;
+        cancelPendingTick();
+        if (moveRafId !== 0) {
+          cancelAnimationFrame(moveRafId);
+          moveRafId = 0;
+        }
+        pendingPointerMove = null;
+      } else {
+        paused = false;
+        // Drain accumulated delta so camera lerps / bounce-back do not jump after returning
+        clock.getDelta();
+        lastRenderTime = 0;
+        lastTickTime = -1;
+        markActive();
+        // Immediately render one fresh frame to reflect any theme switch or resize made while hidden
+        if (!disposed) {
+          controls.update();
+          renderer.render(scene, camera);
+          lastRenderTime = performance.now();
+          needsImmediateRender = false;
+          if (frameId === 0) {
+            scheduleNextTick();
+          }
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (!paused && frameId === 0) {
+      scheduleNextTick();
     }
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      cancelPendingTick();
+      if (moveRafId !== 0) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = 0;
+      }
+      pendingPointerMove = null;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', finishDrag);
       renderer.domElement.removeEventListener('pointercancel', finishDrag);
+      renderer.domElement.removeEventListener('wheel', onWheelOrTouch);
+      renderer.domElement.removeEventListener('touchstart', onWheelOrTouch);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
