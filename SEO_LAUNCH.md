@@ -1,38 +1,61 @@
 # SEO Launch Checklist — Normalization Warehouse
 
-This guide tracks hosting settings and post-launch checks that must be applied on the live host after publishing.
+Short, phone-friendly checklist to launch and verify Normalization Warehouse after publishing.
 
-## 1. Hosting Environment Note (Google AI Studio Publish / Cloud Run)
+## Before You Start (Host Note)
 
-- **Current host target:** Google AI Studio Publish (Cloud Run), with an optional custom domain later.
-- **Node server status:** This project is currently a pure Vite static multi-page build with **no Node server (`server.ts`)**. Because there is no custom Express/Node server code in the app, security headers, caching headers, and HTTP 404 status codes cannot be enforced by app code today.
-- **`public/_headers` caveat:** `public/_headers` is included in Netlify / Cloudflare Pages format for portability if you ever move there. **Google AI Studio Publish (Cloud Run) does not read `_headers`.**
-- **Root file serving caveat:** I cannot confirm from inside this build workspace how Google AI Studio Publish routes root static files (`/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, `/404.html`) or whether unknown URLs return a real HTTP `404` vs. a soft `200` fallback. **Verify each one on the live URL after publishing.**
+- This project is a static Vite multi-page build on **Google AI Studio Publish (Cloud Run)** with no custom Node server.
+- `public/_headers` is kept for portability (Netlify / Cloudflare Pages), but **Cloud Run does not read `_headers`**.
+- Unknown URLs and root files (`/robots.txt`, `/sitemap.xml`, `/404.html`) must be checked live after publishing.
 
-## 2. Host Settings to Apply Yourself
+## Step-by-Step Checklist
 
-Once you attach a custom domain:
+### (a) Publish & Set Your Real URL Once
+- [ ] Publish the app and copy the live HTTPS URL (or your custom domain once connected).
+- [ ] Open `seo/site.config.mjs` and replace `SITE_URL` (`'https://YOUR-DOMAIN'`) with your live URL (no trailing slash).
+- [ ] Run `npm run build` and `npm run seo:check -- --strict` to confirm **0 FAIL** and **0 WARN**.
+- [ ] Republish the updated build.
 
-1. **Replace `SITE_URL`** in `seo/site.config.mjs` (the single source of truth), then rebuild so canonical tags, Open Graph URLs, `robots.txt`, and `sitemap.xml` all use your real domain.
-2. **Choose one canonical host** (`https://example.com` apex *or* `https://www.example.com`) and configure a permanent **301/308 redirect** from the non-canonical host to the canonical host.
-3. **Force HTTPS:** Redirect all `http://` requests permanently to `https://`.
-4. **Enable compression:** Turn on Brotli (preferred) and gzip fallback for HTML, CSS, JS, SVG, and JSON/webmanifest.
-5. **Real 404 status:** Configure the host to serve `/404.html` with HTTP status **`404 Not Found`** for unknown URLs (never a `200 OK` redirect to `/` or `/app/`).
-6. **Security & cache headers** (if your host or CDN layer lets you configure them):
-   - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-   - `X-Content-Type-Options: nosniff`
-   - `Referrer-Policy: strict-origin-when-cross-origin`
-   - `Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()`
-   - `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`
-   - HTML pages (`/`, `/app/`, lesson pages): `Cache-Control: public, max-age=300, must-revalidate`
+### (b) Verify in Google Search Console (HTML Tag — Phone Friendly)
+- [ ] Open [Google Search Console](https://search.google.com/search-console) and add a **URL prefix** property matching `SITE_URL`.
+- [ ] Pick **HTML tag** verification (no DNS editing needed).
+- [ ] Copy only the value inside `content="..."` (not the full `<meta>` tag).
+- [ ] Paste it into `GOOGLE_SITE_VERIFICATION` in `seo/site.config.mjs`.
+- [ ] Rebuild (`npm run build`), republish, then tap **Verify** in Search Console.
 
-## 3. Live Verification Checklist (Run After Publish)
+### (c) Submit Sitemap & Import into Bing
+- [ ] In Search Console → **Sitemaps**, submit `sitemap.xml`.
+- [ ] Open [Bing Webmaster Tools](https://www.bing.com/webmasters) and choose **Import from Google Search Console** (fastest on a phone).
+- [ ] If you ever verify Bing manually instead, paste its `msvalidate.01` content value into `BING_SITE_VERIFICATION` in `seo/site.config.mjs`, rebuild, and republish.
 
-- [ ] `https://YOUR-DOMAIN/` returns HTTP `200` and raw HTML contains `<title>`, `<meta name="description">`, `<link rel="canonical">`, `<h1>`, and Open Graph tags.
-- [ ] `https://YOUR-DOMAIN/app/` returns HTTP `200`, loads the React 3D trainer, and deep links `#stage-0`, `#stage-1`, `#stage-2`, `#stage-3` open the matching stage.
-- [ ] `https://YOUR-DOMAIN/robots.txt` returns HTTP `200` with `text/plain` and points to your real `Sitemap:` URL.
-- [ ] `https://YOUR-DOMAIN/sitemap.xml` returns HTTP `200` with valid XML listing only indexable `200` URLs.
-- [ ] `https://YOUR-DOMAIN/manifest.webmanifest` returns HTTP `200` and icons load cleanly.
-- [ ] `https://YOUR-DOMAIN/this-page-does-not-exist/` returns a real HTTP **`404`** status with the friendly `404.html` content and `noindex`.
-- [ ] Response headers include HTTPS/HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and long caching on `/assets/*`.
-- [ ] Note: Full Google Search Console, Bing Webmaster Tools, Schema validator, and Core Web Vitals steps will be completed in Phase 5.
+### (d) Check Live Files & Real 404 Status
+- [ ] Open `/robots.txt` on your live site and confirm it shows `Sitemap: https://YOUR-LIVE-URL/sitemap.xml`.
+- [ ] Open `/sitemap.xml` and confirm it shows valid XML listing `/`, `/app/`, and your 11 static pages.
+- [ ] Open a made-up URL like `/this-page-does-not-exist/` on your live site.
+- [ ] Paste that made-up URL into a free online HTTP status checker (e.g., `httpstatus.io`) and confirm it returns a **real `404`** status (not `200`).
+- [ ] Also confirm `/`, `/app/`, and `/first-normal-form-1nf/` return **`200`**.
+
+### (e) Request Indexing via URL Inspection
+- [ ] In Search Console → **URL Inspection**, inspect and request indexing for:
+  - [ ] `/` (Home)
+  - [ ] `/app/` (3D Trainer)
+  - [ ] `/database-normalization-explained/`
+  - [ ] `/first-normal-form-1nf/`
+  - [ ] `/second-normal-form-2nf/`
+  - [ ] `/third-normal-form-3nf/`
+  - [ ] `/database-anomalies-insert-update-delete/`
+  - [ ] `/normalization-vs-denormalization/`
+  - [ ] `/bcnf-vs-3nf/`
+  - [ ] `/database-normalization-quiz/`
+  - [ ] `/glossary/`
+
+### (f) Review Reports After ~28 Days
+- [ ] Open Search Console → **Page Indexing** and fix any unexpected exclusions or soft-404s.
+- [ ] Open Search Console → **Core Web Vitals** (Mobile & Desktop) and check LCP, INP, and CLS.
+- [ ] Check **Performance** queries to see which beginner normalization searches bring impressions.
+
+### (g) Promotion Ideas (Rule: No Spam, No Bought Links)
+- [ ] Share a short demo video or screenshot thread in genuine student/developer communities (classmates, university CS/IT groups, GitHub README, LinkedIn/Dev.to write-up).
+- [ ] Answer real beginner questions about 1NF, 2NF, or 3NF on forums and link a specific guide only when it directly helps answer the question.
+- [ ] Ask teachers, study groups, or campus coding clubs if they want to link the free 3D trainer as a study resource.
+- [ ] Never buy backlinks, join link-swap schemes, or mass-post identical links.

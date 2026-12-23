@@ -45,6 +45,19 @@ export function renderHead({
 
   lines.push(
     `<meta name="robots" content="${escapeAttr(robots)}" />`,
+  );
+
+  const isIndexable = !String(robots).toLowerCase().includes('noindex');
+  const googleVerify = String(SITE_CONFIG.GOOGLE_SITE_VERIFICATION || '').trim();
+  const bingVerify = String(SITE_CONFIG.BING_SITE_VERIFICATION || '').trim();
+  if (isIndexable && googleVerify) {
+    lines.push(`<meta name="google-site-verification" content="${escapeAttr(googleVerify)}" />`);
+  }
+  if (isIndexable && bingVerify) {
+    lines.push(`<meta name="msvalidate.01" content="${escapeAttr(bingVerify)}" />`);
+  }
+
+  lines.push(
     `<meta name="theme-color" content="${escapeAttr(SITE_CONFIG.THEME_COLOR_LIGHT)}" media="(prefers-color-scheme: light)" />`,
     `<meta name="theme-color" content="${escapeAttr(SITE_CONFIG.THEME_COLOR_DARK)}" media="(prefers-color-scheme: dark)" />`,
     `<meta property="og:type" content="${escapeAttr(ogType)}" />`,

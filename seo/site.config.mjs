@@ -1,6 +1,6 @@
 export const SITE_CONFIG = {
-  // Keep placeholder until custom domain is owned; replace only here.
-  SITE_URL: 'https://YOUR-DOMAIN',
+  // Live site URL (no trailing slash). Single source of truth for canonicals, OG, sitemap, and robots.txt.
+  SITE_URL: 'https://normalization-warehouse.ai.studio',
   SITE_NAME: 'Normalization Warehouse',
   AUTHOR_NAME: 'Stanley',
   AUTHOR_ROLE: 'IT student and developer',
@@ -8,6 +8,9 @@ export const SITE_CONFIG = {
   SOCIAL_URLS: [],
   THEME_COLOR_LIGHT: '#f8fafc',
   THEME_COLOR_DARK: '#020617',
+  // Optional HTML-tag verification codes (set content value only, not the full <meta> tag)
+  GOOGLE_SITE_VERIFICATION: '',
+  BING_SITE_VERIFICATION: '',
   DEFAULT_OG_IMAGE: {
     path: '/og-default.png',
     width: 1200,

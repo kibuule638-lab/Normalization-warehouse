@@ -12,4 +12,4 @@ Allow: /
 # User-agent: Google-Extended
 # Disallow: /
 
-Sitemap: https://YOUR-DOMAIN/sitemap.xml
+Sitemap: https://normalization-warehouse.ai.studio/sitemap.xml

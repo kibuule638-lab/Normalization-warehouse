@@ -1,55 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://YOUR-DOMAIN/</loc>
+    <loc>https://normalization-warehouse.ai.studio/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/app/</loc>
+    <loc>https://normalization-warehouse.ai.studio/app/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/about/</loc>
+    <loc>https://normalization-warehouse.ai.studio/about/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/bcnf-vs-3nf/</loc>
+    <loc>https://normalization-warehouse.ai.studio/bcnf-vs-3nf/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/database-anomalies-insert-update-delete/</loc>
+    <loc>https://normalization-warehouse.ai.studio/database-anomalies-insert-update-delete/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/database-normalization-explained/</loc>
+    <loc>https://normalization-warehouse.ai.studio/database-normalization-explained/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/database-normalization-quiz/</loc>
+    <loc>https://normalization-warehouse.ai.studio/database-normalization-quiz/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/first-normal-form-1nf/</loc>
+    <loc>https://normalization-warehouse.ai.studio/first-normal-form-1nf/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/glossary/</loc>
+    <loc>https://normalization-warehouse.ai.studio/glossary/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/normalization-vs-denormalization/</loc>
+    <loc>https://normalization-warehouse.ai.studio/normalization-vs-denormalization/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/privacy/</loc>
+    <loc>https://normalization-warehouse.ai.studio/privacy/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/second-normal-form-2nf/</loc>
+    <loc>https://normalization-warehouse.ai.studio/second-normal-form-2nf/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
   <url>
-    <loc>https://YOUR-DOMAIN/third-normal-form-3nf/</loc>
+    <loc>https://normalization-warehouse.ai.studio/third-normal-form-3nf/</loc>
     <lastmod>2026-12-19</lastmod>
   </url>
 </urlset>
